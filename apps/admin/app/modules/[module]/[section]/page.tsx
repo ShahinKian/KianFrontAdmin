@@ -1,4 +1,4 @@
-import {requireContext} from "../../../../lib/session";
+import {api,guid,requireContext} from "../../../../lib/session";
 import Link from "next/link";
 import {centers,pageNumber,members,roles,permissions,assignments,audit} from "../../../../lib/management";
 import {notFound} from "next/navigation";
@@ -10,7 +10,7 @@ import {RightsForm,PublishForm,MetadataForm,ChildrenForm,PeopleStudio} from "../
 import {jobs,jobStatuses,variants,usage,cover,regions} from "../../../../lib/assets";
 import {UploadForm,JobStudio,StorageUsage,RegionForm} from "../../../../components/assets";
 import {Workspace} from "../../../../components/workspace";
-export default async function Page({params,searchParams}:{params:Promise<{module:string;section:string}>;searchParams:Promise<{page?:string;status?:string;id?:string;vp?:string}>}){
+export default async function Page({params,searchParams}:{params:Promise<{module:string;section:string}>;searchParams:Promise<{page?:string;status?:string;id?:string;vp?:string;center?:string;cp?:string}>}){
  const {module,section}=await params;
  const item=modules.find(m=>m.en.toLowerCase()===module);
  if(!item||!item.sections.some((_,i)=>String(i+1)===section))notFound();
@@ -30,6 +30,22 @@ export default async function Page({params,searchParams}:{params:Promise<{module
  if(module==="media"&&(admin||owner)&&context.modules.library===true){if(section==="1"){const status=statuses.some(x=>x===q.status)?q.status!:"all";content=<Studio items={await contents(session,context.tenantId,page,status)} page={page} status={status}/>;}if(section==="2")content=<CategoryStudio items={await categories(session,context.tenantId,page)} page={page}/>;
  if(section==="4")content=<PeopleStudio items={await people(session,context.tenantId,page)} page={page}/>;
  if(section==="3"){const list=await contents(session,context.tenantId,page,"all");const selected=list.find(x=>x.id===q.id);content=<><section className="management-card"><h2>انتخاب محتوا برای حقوق و انتشار</h2><div className="permission-grid">{list.map(x=><Link className="permission-tile" href={"?page="+page+"&id="+x.id} key={x.id}><strong>{x.title}</strong><span>{x.status}</span><small dir="ltr">{x.id}</small></Link>)}</div>{list.length===0&&<p>موردی برای نمایش نیست.</p>}<Pagination page={page} count={list.length}/></section>{selected&&<PublishingDetails key={selected.id+selected.rowVersion} item={selected} session={session} tenant={context.tenantId}/>}</>;}
+ }
+ if(module==="live"&&(admin||owner)&&context.modules.streaming===true&&section==="1"){
+ const centerList=await centers(session,context.tenantId,page);
+ const selected=centerList.find(x=>x.publicId===q.center);
+ const cp=Math.min(1000,pageNumber(q.cp));
+ let channels:{id:string;title:string;description:string;mediaKind:string;enabled:boolean;allowAds:boolean;recordingEnabled:boolean;catchupEnabled:boolean;dvrSeconds:number;classroomOnly:boolean}[]=[];
+ let hasMore=false,unavailable=false;
+ if(selected&&guid(context.tenantId)){
+ try{const response=await api("/tenants/"+context.tenantId+"/streaming/centers/"+selected.publicId+"/channels/manage?page="+cp+"&size=25","GET",undefined,session.access);
+ if(!response.ok)throw Error("Channel list unavailable");
+ const data=await response.json();
+ if(!Array.isArray(data.items)||typeof data.hasMore!=="boolean"||data.items.length>25||!data.items.every((x:any)=>x&&guid(x.id)&&typeof x.title==="string"&&typeof x.description==="string"&&["Audio","Video"].includes(x.mediaKind)&&["enabled","allowAds","recordingEnabled","catchupEnabled","classroomOnly"].every(k=>typeof x[k]==="boolean")&&Number.isInteger(x.dvrSeconds)&&x.dvrSeconds>=0))throw Error("Invalid channel list");
+ channels=data.items;hasMore=data.hasMore;
+ }catch{unavailable=true}
+ }
+ content=<><section className="management-card"><h2>انتخاب مرکز پخش زنده</h2><div className="permission-grid">{centerList.map(x=><Link className="permission-tile" aria-current={selected?.publicId===x.publicId?"page":undefined} href={"?page="+page+"&center="+x.publicId} key={x.publicId}><strong>{x.name}</strong><span>{selected?.publicId===x.publicId?"مرکز انتخاب‌شده":"مشاهده کانال‌ها"}</span></Link>)}</div>{!centerList.length&&<p>موردی برای نمایش نیست.</p>}<Pagination page={page} count={centerList.length}/></section>{selected&&<section className="management-card"><h2>کانال‌های {selected.name}</h2>{unavailable?<p role="alert">دریافت کانال‌ها ممکن نیست. مجوز دسترسی و ارتباط با سرور را بررسی کنید.</p>:<><div className="studio-grid">{channels.map(x=><article className="tile" key={x.id}><div className="tilehead"><span className={x.enabled?"status-active":"status-inactive"}>{x.enabled?"فعال":"غیرفعال"}</span><small>{x.mediaKind==="Audio"?"صوتی":"تصویری"}</small></div><h2>{x.title}</h2><p>{x.description}</p><p>{x.classroomOnly?"ویژه کلاس":"عمومی"} · {x.allowAds?"تبلیغات مجاز":"بدون تبلیغات"}</p><p>{x.recordingEnabled?"ضبط فعال":"ضبط غیرفعال"} · {x.catchupEnabled?"بازپخش فعال":"بازپخش غیرفعال"}</p><p>DVR: {x.dvrSeconds.toLocaleString("fa-IR")} ثانیه</p></article>)}</div>{!channels.length&&<p>موردی برای نمایش نیست.</p>}<nav className="tenant-pagination" aria-label="صفحه‌بندی کانال‌ها">{cp>1&&<Link href={"?page="+page+"&center="+selected.publicId+"&cp="+(cp-1)}>صفحه قبل</Link>}{hasMore&&cp<1000&&<Link href={"?page="+page+"&center="+selected.publicId+"&cp="+(cp+1)}>صفحه بعد</Link>}</nav></>}</section>}</>;
  }
  if(module==="storage"&&(admin||owner)&&context.modules.media===true){
  if(section==="1"&&context.modules.library===true){const list=await contents(session,context.tenantId,page,"all");const selected=list.find(x=>x.id===q.id);content=<><section className="management-card"><h2>انتخاب محتوا برای فایل و تصویر شاخص</h2><div className="permission-grid">{list.map(x=><Link className="permission-tile" key={x.id} href={"?page="+page+"&id="+x.id}><strong>{x.title}</strong><span>{x.status}</span></Link>)}</div>{list.length===0&&<p>موردی برای نمایش نیست.</p>}<Pagination page={page} count={list.length}/></section>{selected&&<UploadForm item={selected} value={await cover(session,context.tenantId,selected.id)}/>}</>;}
