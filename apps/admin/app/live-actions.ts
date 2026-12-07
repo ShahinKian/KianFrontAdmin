@@ -49,3 +49,37 @@ export async function addSchedule(_: {error:string;success:string},form:FormData
  }catch{return fail("ارتباط با سرویس پخش برقرار نشد.");}
  revalidatePath("/modules/live/2");return {error:"",success:"برنامه به جدول پخش اضافه شد."};
 }
+
+export async function saveTransport(_: {error:string;success:string},form:FormData):Promise<{error:string;success:string}>{
+ const fail=(error:string)=>({error,success:""});
+ const {session,context}=await requireContext();
+ if(!context.roleHints.platformAdmin||context.modules.streaming!==true)return fail("دسترسی مدیر پلتفرم لازم است.");
+ const channel=form.get("channel"),id=form.get("id"),version=form.get("rowVersion"),kind=form.get("kind"),protocol=form.get("protocol");
+ if(!guid(context.tenantId)||!guid(channel)||(kind!=="sources"&&kind!=="outputs")||(id!==null&&id!==""&&!guid(id)))return fail("شناسه نامعتبر است.");
+ const editing=guid(id);
+ if(editing&&(typeof version!=="string"||! /^[A-Za-z0-9+/]{11}=$/.test(version)))return fail("نسخه تنظیمات معتبر نیست.");
+ const alias=(v:unknown,empty=false)=>typeof v==="string"&&(empty||v.length>0)&&v.length<=128&&/^[A-Za-z0-9_.-]*$/.test(v);
+ const number=(name:string,min:number,max:number,optional=false)=>{const v=form.get(name);if(optional&&v==="")return null;if(typeof v!=="string"||!/^\d+$/.test(v))return NaN;const n=Number(v);return Number.isSafeInteger(n)&&n>=min&&n<=max?n:NaN};
+ const enabled=form.get("enabled")==="on",rowVersion=editing?version:null;
+ let body:unknown;
+ if(kind==="sources"){
+ const endpointRef=form.get("endpointRef"),secretRef=form.get("secretRef"),priority=number("priority",0,1000);
+ if(typeof protocol!=="string"||!["RTMP","SRT","HLS","RTSP","Icecast"].includes(protocol)||!alias(endpointRef)||!alias(secretRef,true)||!Number.isInteger(priority))return fail("پروتکل، نام مستعار و اولویت ورودی را بررسی کنید.");
+ body={protocol,endpointRef,secretRef,priority,enabled,rowVersion};
+ }else{
+ const playbackKey=form.get("playbackKey"),width=number("width",1,7680,true),height=number("height",1,4320,true),bitrateKbps=number("bitrateKbps",8,100000,true);
+ if(typeof protocol!=="string"||!["HLS","DASH","WebRTC","Icecast"].includes(protocol)||!alias(playbackKey)||[width,height,bitrateKbps].some(x=>x!==null&&!Number.isInteger(x)))return fail("پروتکل، نام مستعار و کیفیت خروجی را بررسی کنید.");
+ body={protocol,playbackKey,width,height,bitrateKbps,enabled,rowVersion};
+ }
+ const base="/tenants/"+context.tenantId+"/streaming/channels/"+channel;
+ try{
+ const lookup=await api(base+"/manage","GET",undefined,session.access);
+ if(!lookup.ok)return fail("کانال قابل دسترسی نیست.");
+ const row=await lookup.json();
+ if(row.id!==channel||row.status!=="Offline")return fail("برای تغییر تنظیمات ابتدا پخش را متوقف کنید.");
+ if(kind==="outputs"&&row.mediaKind==="Audio"&&(form.get("width")!==""||form.get("height")!==""))return fail("خروجی صوتی نباید ابعاد تصویر داشته باشد.");
+ const r=await api(base+"/"+kind+(editing?"/"+id:""),editing?"PUT":"POST",body,session.access);
+ if(!r.ok)return fail(r.status===409?"تداخل نسخه، وضعیت کانال یا محدودیت ظرفیت؛ صفحه را تازه‌سازی کنید.":r.status===400?"تنظیمات پذیرفته نشد.":"ثبت تنظیمات ناموفق بود.");
+ }catch{return fail("ارتباط با سرویس پخش برقرار نشد.");}
+ revalidatePath("/modules/live/4");return {error:"",success:"تنظیمات ثبت شد."};
+}
