@@ -27,3 +27,25 @@ export async function saveChannel(_: {error:string;success:string}, form:FormDat
  }catch{return fail("ارتباط با سرویس پخش برقرار نشد.");}
  revalidatePath("/modules/live/1");return {error:"",success:"کانال با موفقیت ثبت شد."};
 }
+
+export async function addSchedule(_: {error:string;success:string},form:FormData):Promise<{error:string;success:string}>{
+ const fail=(error:string)=>({error,success:""});
+ const {session,context}=await requireContext();
+ if(!(context.roleHints.owner||context.roleHints.platformAdmin)||context.modules.streaming!==true)return fail("دسترسی مجاز نیست.");
+ const center=form.get("center"),channel=form.get("channel");
+ if(!guid(center)||!guid(channel)||!guid(context.tenantId))return fail("شناسه نامعتبر است.");
+ const title=String(form.get("title")??"").trim(),start=String(form.get("startUtc")??""),end=String(form.get("endUtc")??"");
+ const parse=(v:string)=>{if(!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(v))return NaN;const n=Date.parse(v+":00Z");return Number.isFinite(n)&&new Date(n).toISOString().slice(0,16)===v?n:NaN};
+ const a=parse(start),b=parse(end);
+ if(!title||title.length>200||!Number.isFinite(a)||!Number.isFinite(b)||b<=a)return fail("عنوان و زمان شروع و پایان (UTC) را بررسی کنید.");
+ const base="/tenants/"+context.tenantId+"/streaming/channels/"+channel;
+ try{
+ const lookup=await api(base+"/manage","GET",undefined,session.access);
+ if(!lookup.ok)return fail("کانال قابل دسترسی نیست.");
+ const row=await lookup.json();
+ if(row.centerId!==center||row.id!==channel||row.enabled!==true)return fail("کانال فعال در مرکز انتخاب‌شده یافت نشد.");
+ const r=await api(base+"/schedule","POST",{title,startUtc:new Date(a).toISOString(),endUtc:new Date(b).toISOString(),contentId:null},session.access);
+ if(!r.ok)return fail(r.status===409?"این برنامه با جدول پخش موجود هم‌پوشانی دارد.":r.status===400?"زمان‌بندی توسط سرور پذیرفته نشد.":"ثبت برنامه ناموفق بود.");
+ }catch{return fail("ارتباط با سرویس پخش برقرار نشد.");}
+ revalidatePath("/modules/live/2");return {error:"",success:"برنامه به جدول پخش اضافه شد."};
+}
