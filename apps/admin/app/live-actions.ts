@@ -83,3 +83,26 @@ export async function saveTransport(_: {error:string;success:string},form:FormDa
  }catch{return fail("ارتباط با سرویس پخش برقرار نشد.");}
  revalidatePath("/modules/live/4");return {error:"",success:"تنظیمات ثبت شد."};
 }
+
+export async function manageCredential(_: {error:string;success:string;key:string},form:FormData):Promise<{error:string;success:string;key:string}>{
+ const fail=(error:string)=>({error,success:"",key:""});
+ const {session,context}=await requireContext();
+ if(!(context.roleHints.owner||context.roleHints.platformAdmin)||context.modules.streaming!==true)return fail("دسترسی مجاز نیست.");
+ const channel=form.get("channel"),source=form.get("source"),operation=form.get("operation"),version=form.get("rowVersion");
+ if(!guid(context.tenantId)||!guid(channel)||!guid(source)||!["rotate","revoke"].includes(String(operation)))return fail("درخواست نامعتبر است.");
+ const base="/tenants/"+context.tenantId+"/streaming/channels/"+channel+"/sources/"+source+"/credential";
+ try{
+ if(operation==="revoke"){
+ const r=await api(base,"DELETE",undefined,session.access);
+ if(!r.ok)return fail("ابطال کلید انجام نشد.");
+ revalidatePath("/modules/live/4");return {error:"",success:"کلید باطل شد.",key:""};
+ }
+ const days=Number(form.get("days"));
+ if(!Number.isInteger(days)||days<1||days>90||(version!==""&&(typeof version!=="string"||! /^[A-Za-z0-9+/]{11}=$/.test(version))))return fail("مدت اعتبار یا نسخه نامعتبر است.");
+ const r=await api(base,"POST",{validDays:days,rowVersion:version===""?null:version},session.access);
+ if(!r.ok)return fail(r.status===409?"نسخه کلید تغییر کرده است؛ صفحه را تازه‌سازی کنید.":"صدور کلید ناموفق بود.");
+ const row=await r.json();
+ if(typeof row.streamKey!=="string"||! /^[a-f0-9]{64}$/.test(row.streamKey))return fail("پاسخ صدور کلید معتبر نیست.");
+ revalidatePath("/modules/live/4");return {error:"",success:"کلید جدید صادر شد. کلید قبلی دیگر معتبر نیست.",key:row.streamKey};
+ }catch{return fail("ارتباط با سرویس برقرار نشد.");}
+}
