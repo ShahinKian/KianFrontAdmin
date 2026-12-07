@@ -1,0 +1,11 @@
+{
+  "name": "kianfrontadmin",
+  "private": true,
+  "packageManager": "pnpm@10.12.1",
+  "scripts": {
+    "dev": "pnpm --filter @kian/admin dev",
+    "start": "pnpm --filter @kian/admin start",
+    "typecheck": "pnpm -r typecheck",
+    "build": "pnpm --filter @kian/admin build"
+  }
+}
