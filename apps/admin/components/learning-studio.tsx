@@ -1,6 +1,8 @@
 import {api,guid,type Session} from "../lib/session";
 import {centers} from "../lib/management";
 import Link from "next/link";
+import {AdvancedLearningForm} from "./learning-advanced";
+import {LearningStudents} from "./learning-students";
 import {LearningForm} from "./learning-forms";
 type Course={id:string;title:string;status:string;culture:string};
 type Module={id:string;title:string;position:number};
@@ -11,7 +13,7 @@ const status=(v:unknown)=>["Draft","Published","Archived"].includes(String(v));
 const positioned=(x:any)=>named(x)&&Number.isInteger(x.position)&&x.position>=1&&x.position<=1000;
 async function read<T>(s:Session,path:string,valid:(x:any)=>boolean):Promise<T|null>{try{const r=await api(path,"GET",undefined,s.access);if(!r.ok)return null;const x=await r.json();return valid(x)?x:null}catch{return null}}
 const labels:Record<string,string>={Draft:"پیش‌نویس",Published:"منتشرشده",Archived:"بایگانی‌شده",Audio:"صوتی",Video:"تصویری",Offline:"آفلاین / حضوری"};
-export async function LearningStudio({session,tenant,page,center,course,cp}:{session:Session;tenant:string;page:number;center?:string;course?:string;cp:number}){
+export async function LearningStudio({session,tenant,page,center,course,cp,sp}:{session:Session;tenant:string;page:number;center?:string;course?:string;cp:number;sp:number}){
  if(!guid(tenant))return null;
  const list=await centers(session,tenant,page),selected=list.find(c=>c.publicId===center);
  const base="/tenants/"+tenant+"/learning";
@@ -23,8 +25,8 @@ export async function LearningStudio({session,tenant,page,center,course,cp}:{ses
  {selected&&<section className="management-card"><h2>{selected.name}</h2>{rows?<><div className="studio-grid">{rows.map(c=><article className="tile" key={c.id}><h2>{c.title}</h2><p>{labels[c.status]} · {c.culture}</p><Link className="back" href={href+"&cp="+cp+"&id="+c.id}>مدیریت دوره</Link></article>)}</div>{!rows.length&&<p>موردی برای نمایش نیست.</p>}<nav className="tenant-pagination" aria-label="صفحه‌بندی دوره‌ها">{cp>1&&<Link href={href+"&cp="+(cp-1)}>صفحه قبل</Link>}{rows.length===25&&cp<1000&&<Link href={href+"&cp="+(cp+1)}>صفحه بعد</Link>}</nav><h2>ایجاد دوره</h2><LearningForm key={selected.publicId} kind="course" center={selected.publicId}/></>:<p role="alert">دریافت دوره‌ها ممکن نیست.</p>}</section>}
  {chosen&&(detail?<section className="management-card"><h2>{detail.title}</h2><p>{detail.description}</p><p>{labels[detail.status]}</p><div className="management-summary"><article className="management-tile"><span>فصل‌ها</span><strong>{detail.modules.length}</strong></article><article className="management-tile"><span>درس‌ها</span><strong>{detail.lessons.length}</strong></article><article className="management-tile"><span>مدرسین</span><strong>{detail.instructors.length}</strong></article></div>
  {detail.status==="Draft"&&<><h2>افزودن فصل</h2><LearningForm key={detail.id+"module"} kind="module" course={detail.id}/></>}
- <h2>ساختار دوره</h2>{detail.modules.map(m=><section className="management-card" key={m.id}><h3>{m.position}. {m.title}</h3><div className="studio-grid">{detail.lessons.filter(l=>l.moduleId===m.id).map(l=><article className="tile" key={l.id}><h3>{l.position}. {l.title}</h3><p>{labels[l.kind]}</p>{l.contentId&&<small className="break-all" dir="ltr">{l.contentId}</small>}</article>)}</div>{detail.status==="Draft"&&<details><summary>افزودن درس</summary><LearningForm kind="lesson" course={detail.id} module={m.id}/></details>}</section>)}
- <h2>مدرسین و پیش‌نیازها</h2>{detail.instructors.map((i,n)=><p key={n}>{i.displayName} · {i.role}</p>)}{detail.prerequisites.map(id=><p dir="ltr" key={id}>{id}</p>)}{!detail.instructors.length&&!detail.prerequisites.length&&<p>موردی برای نمایش نیست.</p>}
+ <h2>ساختار دوره</h2>{detail.modules.map(m=><section className="management-card" key={m.id}><h3>{m.position}. {m.title}</h3><div className="studio-grid">{detail.lessons.filter(l=>l.moduleId===m.id).map(l=><article className="tile" key={l.id}><h3>{l.position}. {l.title}</h3><p>{labels[l.kind]}</p>{l.contentId&&<small className="break-all" dir="ltr">{l.contentId}</small>}{detail.status==="Draft"&&<details><summary>انتشار تدریجی</summary><AdvancedLearningForm kind="release" course={detail.id} lesson={l.id}/></details>}</article>)}</div>{detail.status==="Draft"&&<details><summary>افزودن درس</summary><LearningForm kind="lesson" course={detail.id} module={m.id}/></details>}</section>)}
+ <h2>مدرسین و پیش‌نیازها</h2>{detail.status!=="Archived"&&<AdvancedLearningForm key={detail.id+"instructor"} kind="instructor" course={detail.id}/>}<AdvancedLearningForm key={detail.id+"removeInstructor"} kind="removeInstructor" course={detail.id}/>{detail.status==="Draft"&&<AdvancedLearningForm key={detail.id+"prerequisite"} kind="prerequisite" course={detail.id}/>}{detail.instructors.map((i,n)=><p key={n}>{i.displayName} · {i.role}</p>)}{detail.prerequisites.map(id=><div key={id}><p dir="ltr">{id}</p>{detail.status==="Draft"&&<AdvancedLearningForm kind="removePrerequisite" course={detail.id} required={id}/>}</div>)}{!detail.instructors.length&&!detail.prerequisites.length&&<p>موردی برای نمایش نیست.</p>}
  {detail.status==="Draft"&&detail.lessons.length>0&&<LearningForm key={detail.id+detail.rowVersion} kind="status" course={detail.id} status="Published" version={detail.rowVersion}/>}
- {detail.status==="Published"&&<LearningForm key={detail.id+detail.rowVersion} kind="status" course={detail.id} status="Archived" version={detail.rowVersion}/>}</section>:<p role="alert">جزئیات دوره دریافت نشد.</p>)}</section>
+ {detail.status==="Published"&&<LearningStudents session={session} tenant={tenant} course={detail.id} page={sp} href={href+"&cp="+cp+"&id="+detail.id}/>}{detail.status==="Published"&&<LearningForm key={detail.id+detail.rowVersion} kind="status" course={detail.id} status="Archived" version={detail.rowVersion}/>}</section>:<p role="alert">جزئیات دوره دریافت نشد.</p>)}</section>
 }
