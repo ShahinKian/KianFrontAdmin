@@ -9,6 +9,6 @@ export const modules=[
 {title:"امور مالی",en:"Commerce",icon:Wallet,color:"#0891b2",desc:"اشتراک و صورتحساب",sections:["طرح‌ها","اشتراک‌ها","صورتحساب‌ها","بازارهای هدف","قیمت‌گذاری منطقه‌ای","مالیات و کوپن","نرخ ارز"]},
 {title:"زیرساخت رسانه",en:"Storage",icon:HardDrive,color:"#475569",desc:"فایل‌ها و فضای ذخیره‌سازی",sections:["فایل‌ها","پردازش","ذخیره‌سازی"]},
 {title:"طراحی پورتال",en:"Branding",icon:Palette,color:"#9333ea",desc:"برند و قالب اختصاصی",sections:["ظاهر","صفحات","دامنه‌ها"]},
-{title:"آمار و تحلیل",en:"Analytics",icon:ChartNoAxesCombined,color:"#0284c7",desc:"گزارش‌ها و عملکرد",sections:["گزارش‌ها"]},
+{title:"آمار و تحلیل",en:"Analytics",icon:ChartNoAxesCombined,color:"#0284c7",desc:"گزارش‌ها و عملکرد",sections:["داشبورد مدیریتی","کیفیت تجربه پخش"]},
 {title:"مرکز اعلان‌ها",en:"Inbox",icon:Bell,color:"#ca8a04",desc:"پیام‌ها و اطلاع‌رسانی",sections:["صندوق پیام"]},
 {title:"تنظیمات",en:"Settings",icon:Settings,color:"#64748b",desc:"پیکربندی پلتفرم",sections:["زبان و منطقه","تنظیمات عمومی"]}];
