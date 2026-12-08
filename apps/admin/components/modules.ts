@@ -5,7 +5,7 @@ export const modules=[
 {title:"مرکز رسانه",en:"Media",icon:Clapperboard,color:"#db2777",desc:"فیلم، صوت، مجموعه و سریال",sections:["محتوا","دسته‌بندی","حقوق و انتشار","عوامل تولید"]},
 {title:"پخش زنده",en:"Live",icon:RadioTower,color:"#dc2626",desc:"کانال‌ها و جدول پخش",sections:["کانال‌ها","جدول پخش","ضبط","اتاق فرمان"]},
 {title:"آموزش",en:"Learning",icon:GraduationCap,color:"#059669",desc:"دوره، کلاس و آزمون",sections:["دوره‌ها","کلاس‌ها","آزمون‌ها"]},
-{title:"تبلیغات",en:"Advertising",icon:Megaphone,color:"#ea580c",desc:"کمپین‌ها و آگهی‌ها",sections:["کمپین‌ها","آگهی‌دهندگان","دسته‌بندی تبلیغات"]},
+{title:"تبلیغات",en:"Advertising",icon:Megaphone,color:"#ea580c",desc:"کمپین‌ها و آگهی‌ها",sections:["کمپین‌ها","آگهی‌دهندگان","دسته‌بندی تبلیغات","سیاست نمایش تبلیغات"]},
 {title:"امور مالی",en:"Commerce",icon:Wallet,color:"#0891b2",desc:"اشتراک و صورتحساب",sections:["طرح‌ها","اشتراک‌ها","صورتحساب‌ها"]},
 {title:"زیرساخت رسانه",en:"Storage",icon:HardDrive,color:"#475569",desc:"فایل‌ها و فضای ذخیره‌سازی",sections:["فایل‌ها","پردازش","ذخیره‌سازی"]},
 {title:"طراحی پورتال",en:"Branding",icon:Palette,color:"#9333ea",desc:"برند و قالب اختصاصی",sections:["ظاهر","صفحات","دامنه‌ها"]},
