@@ -22,6 +22,7 @@ import {LearningStudio} from "../../../../components/learning-studio";
 import {ProtectionStudio} from "../../../../components/protection-studio";
 import {GlobalCommerceStudio} from "../../../../components/global-commerce-studio";
 import {CommerceStudio} from "../../../../components/commerce-studio";
+import {PortalStudio} from "../../../../components/portal-studio";
 import {Workspace} from "../../../../components/workspace";
 export default async function Page({params,searchParams}:{params:Promise<{module:string;section:string}>;searchParams:Promise<{page?:string;status?:string;id?:string;vp?:string;center?:string;cp?:string;rp?:string;from?:string;to?:string;sp?:string;sid?:string;aid?:string;cid?:string;pp?:string;width?:string;height?:string}>}){
  const {module,section}=await params;
@@ -83,6 +84,7 @@ export default async function Page({params,searchParams}:{params:Promise<{module
  if(module==="media"&&(admin||owner)&&context.modules.library===true&&["5","6","7"].includes(section))content=<ProtectionStudio session={session} tenant={context.tenantId} admin={admin} section={section} page={Math.min(100000,page)}/>;
  if(module==="commerce"&&(admin||owner)&&context.modules.commercial===true&&["1","2","3"].includes(section))content=<CommerceStudio session={session} tenant={context.tenantId} admin={admin} section={section} id={q.id}/>;
  if(module==="commerce"&&(admin||owner)&&context.modules.commercial===true&&["4","5","6","7"].includes(section))content=<GlobalCommerceStudio session={session} tenant={context.tenantId} admin={admin} section={section} page={Math.min(1000,page)} id={q.id} from={q.from} to={q.to}/>;
+ if(module==="branding"&&(admin||owner)&&context.modules.portal===true&&["1","2"].includes(section))content=<PortalStudio session={session} tenant={context.tenantId} section={section} page={Math.min(1000,page)} id={q.id}/>;
  return <Workspace account={session.displayName} access={context.roleHints} enabled={context.modules} moduleId={module} sectionId={section}>{content}</Workspace>;
 }
 
