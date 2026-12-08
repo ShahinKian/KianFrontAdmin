@@ -106,3 +106,19 @@ export async function manageCredential(_: {error:string;success:string;key:strin
  revalidatePath("/modules/live/4");return {error:"",success:"کلید جدید صادر شد. کلید قبلی دیگر معتبر نیست.",key:row.streamKey};
  }catch{return fail("ارتباط با سرویس برقرار نشد.");}
 }
+
+export async function recordingOperation(_: {error:string;success:string},form:FormData):Promise<{error:string;success:string}>{
+ const fail=(error:string)=>({error,success:""});
+ const {session,context}=await requireContext();
+ if(!(context.roleHints.owner||context.roleHints.platformAdmin)||context.modules.streaming!==true||context.modules.library!==true)return fail("دسترسی مجاز نیست.");
+ const channel=form.get("channel"),recording=form.get("recording"),operation=form.get("operation"),target=form.get("target");
+ if(!guid(context.tenantId)||!guid(channel)||!guid(recording)||!["export","convert"].includes(String(operation))||(operation==="export"&&!guid(target)))return fail("شناسه یا عملیات نامعتبر است.");
+ const base="/tenants/"+context.tenantId+"/streaming/channels/"+channel+"/recordings/"+recording;
+ try{
+ const r=await api(base+(operation==="export"?"/export-intent":"/convert"),"POST",operation==="export"?{contentId:target}:undefined,session.access);
+ if(!r.ok)return fail(r.status===429?"سرویس تبدیل مشغول است.":r.status===409?"تداخل وضعیت ضبط یا مقصد.":r.status===404?"ضبط، مقصد یا قابلیت تبدیل در دسترس نیست.":"عملیات ناموفق بود؛ وضعیت آرشیو را بررسی کنید.");
+ if(operation==="export"){const x=await r.json();if(x.status!=="IntentRecorded"||x.recording!==recording||x.contentId!==target)return fail("پاسخ ثبت مقصد معتبر نیست.");}
+ }catch{return fail("پاسخ عملیات دریافت نشد؛ قبل از تلاش دوباره وضعیت را بررسی کنید.");}
+ revalidatePath("/modules/live/3");
+ return {error:"",success:operation==="export"?"مقصد ثبت شد؛ هنوز فایل ایجاد نشده است.":"درخواست تبدیل پاسخ موفق دریافت کرد؛ وضعیت فایل را در بانک محتوا بررسی کنید. انتشار خودکار انجام نمی‌شود."};
+}
