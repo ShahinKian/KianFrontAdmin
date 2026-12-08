@@ -2,7 +2,7 @@ import {Building2,Users,Clapperboard,RadioTower,GraduationCap,Megaphone,Wallet,H
 export const modules=[
 {title:"مدیریت مشتریان",en:"Tenants",icon:Building2,color:"#2563eb",desc:"سازمان‌ها و مراکز رسانه‌ای",sections:["مشتریان","مراکز رسانه‌ای"]},
 {title:"کاربران و دسترسی‌ها",en:"Access",icon:Users,color:"#7c3aed",desc:"نقش‌ها و مجوزها",sections:["کاربران","نقش‌ها","مجوزها","تخصیص نقش","سوابق امنیتی"]},
-{title:"مرکز رسانه",en:"Media",icon:Clapperboard,color:"#db2777",desc:"فیلم، صوت، مجموعه و سریال",sections:["محتوا","دسته‌بندی","حقوق و انتشار","عوامل تولید"]},
+{title:"مرکز رسانه",en:"Media",icon:Clapperboard,color:"#db2777",desc:"فیلم، صوت، مجموعه و سریال",sections:["محتوا","دسته‌بندی","حقوق و انتشار","عوامل تولید","سیاست حفاظت و واترمارک","بسته‌های DRM","صف پردازش DRM"]},
 {title:"پخش زنده",en:"Live",icon:RadioTower,color:"#dc2626",desc:"کانال‌ها و جدول پخش",sections:["کانال‌ها","جدول پخش","ضبط","اتاق فرمان"]},
 {title:"آموزش",en:"Learning",icon:GraduationCap,color:"#059669",desc:"دوره، کلاس و آزمون",sections:["دوره‌ها","کلاس‌ها","آزمون‌ها","مسیرهای یادگیری","فروش و سفارش‌ها","گواهینامه‌ها"]},
 {title:"تبلیغات",en:"Advertising",icon:Megaphone,color:"#ea580c",desc:"کمپین‌ها و آگهی‌ها",sections:["کمپین‌ها","آگهی‌دهندگان","دسته‌بندی تبلیغات","سیاست نمایش تبلیغات","قراردادها و سفارش تولید","گزارش تبلیغات زنده"]},
