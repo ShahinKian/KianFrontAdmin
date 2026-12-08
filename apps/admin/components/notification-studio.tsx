@@ -1,0 +1,10 @@
+import {randomUUID} from "node:crypto";
+import Link from "next/link";
+import {inbox} from "../lib/notifications";
+import type {Session} from "../lib/session";
+import {NotificationForm} from "./notification-forms";
+export async function NotificationStudio({session,tenant,admin,section,page,unreadOnly}:{session:Session;tenant:string;admin:boolean;section:string;page:number;unreadOnly:boolean}){
+ if(section==="2")return admin?<section className="management-card"><h2>ارسال اعلان اختصاصی</h2><p>سقف ارسال بک‌اند ۱۰۰ اعلان در ساعت برای هر فرستنده است. شناسه حساب عضو سازمان را از مدیریت کاربران دریافت کنید.</p><NotificationForm id={randomUUID()} dispatch/></section>:<p>ارسال اعلان فقط برای مدیر پلتفرم مجاز است.</p>;
+ const data=await inbox(session,tenant,page,25,unreadOnly);
+ return <section className="management-card"><h2>صندوق اعلان‌های من</h2><div className="management-filters"><Link aria-current={!unreadOnly?"page":undefined} href="?status=all">همه پیام‌ها</Link><Link aria-current={unreadOnly?"page":undefined} href="?status=unread">خوانده‌نشده‌ها</Link><Link href={"?page="+page+"&status="+(unreadOnly?"unread":"all")}>به‌روزرسانی</Link></div>{data?<><div className="management-summary"><article className="management-tile"><span>خوانده‌نشده‌ها</span><strong>{data.unreadCount.toLocaleString("fa-IR")}</strong></article></div><div className="studio-grid">{data.items.map(n=><article className="tile" key={n.id}><h3>{n.title}</h3><p>{n.readUtc?"خوانده‌شده":"جدید"}</p><p style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{n.body}</p><small dir="ltr">{n.createdUtc}</small>{!n.readUtc&&<NotificationForm id={n.id}/>}</article>)}</div>{!data.items.length&&<p>موردی برای نمایش نیست.</p>}<nav className="tenant-pagination" aria-label="صفحه‌بندی اعلان‌ها">{page>1&&<Link href={"?status="+(unreadOnly?"unread":"all")+"&page="+(page-1)}>صفحه قبل</Link>}{data.items.length===25&&page<1000&&<Link href={"?status="+(unreadOnly?"unread":"all")+"&page="+(page+1)}>صفحه بعد</Link>}</nav></>:<p role="alert">صندوق اعلان دریافت نشد.</p>}</section>;
+}
