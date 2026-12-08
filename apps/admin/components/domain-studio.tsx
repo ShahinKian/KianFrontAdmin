@@ -1,0 +1,17 @@
+import {api,guid,type Session} from "../lib/session";
+import Link from "next/link";
+import {DomainForm} from "./domain-form";
+type Domain={id:string;host:string;verified:boolean;createdUtc:string};
+const hostValid=(v:unknown):v is string=>typeof v==="string"&&v.length<=253&&v.includes(".")&&v.split(".").every(x=>/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(x))&&/[a-z]/.test(v.split(".").at(-1)??"");
+export async function DomainStudio({session,tenant,admin,page,id}:{session:Session;tenant:string;admin:boolean;page:number;id?:string}){
+ if(!guid(tenant))return null;
+ let rows:Domain[]|null=null;
+ try{const r=await api("/tenants/"+tenant+"/portal/domains?page="+page+"&size=25","GET",undefined,session.access);if(r.ok){const x=await r.json();if(x&&Array.isArray(x.items)&&x.items.length<=25&&x.items.every((d:any)=>d&&guid(d.id)&&hostValid(d.host)&&typeof d.verified==="boolean"&&typeof d.createdUtc==="string"&&Number.isFinite(Date.parse(d.createdUtc))))rows=x.items;}}catch{}
+ const selected=rows?.find(d=>d.id===id&&d.verified);
+ let resolution:"ready"|"missing"|"mismatch"|"unavailable"|null=null;
+ if(selected){try{const r=await api("/portal/resolve?host="+encodeURIComponent(selected.host)+"&slug=home");if(r.status===404)resolution="missing";else if(r.ok){const x=await r.json();resolution=x?.tenantId!==tenant?"mismatch":x?.page?.slug==="home"&&typeof x.title==="string"?"ready":"unavailable";}else resolution="unavailable";}catch{resolution="unavailable"}}
+ return <section className="management-card"><h2>دامنه‌های اختصاصی مشتری فعال</h2><p className="management-hint">تأیید مالکیت در بک‌اند دستی است. پیش از تأیید، مالکیت DNS، تنظیم میزبان و مجوز مشتری را مستقل بررسی کنید.</p>{admin&&<DomainForm operation="add"/>}
+ {rows?<><div className="studio-grid">{rows.map(d=><article className="tile" key={d.id}><h3 dir="ltr" className="break-all">{d.host}</h3><p>{d.verified?"تأیید مدیریتی شده":"در انتظار تأیید"}</p><p dir="ltr">{d.createdUtc}</p>{d.verified&&<Link className="back" href={"?page="+page+"&id="+d.id}>آزمون مسیریابی صفحه اصلی</Link>}{admin&&!d.verified&&<DomainForm operation="verify" id={d.id} host={d.host}/>}{admin&&<details><summary>حذف دامنه</summary><DomainForm operation="remove" id={d.id} host={d.host}/></details>}</article>)}</div>{!rows.length&&<p>موردی برای نمایش نیست.</p>}<nav className="tenant-pagination" aria-label="صفحه‌بندی">{page>1&&<Link href={"?page="+(page-1)}>صفحه قبل</Link>}{rows.length===25&&page<1000&&<Link href={"?page="+(page+1)}>صفحه بعد</Link>}</nav></>:<p role="alert">فهرست دامنه‌ها دریافت نشد.</p>}
+ {selected&&<section className="management-card"><h3 dir="ltr">{selected.host}</h3><p role="status">{resolution==="ready"?"بک‌اند صفحه اصلی منتشرشده مشتری صحیح را برگرداند.":resolution==="missing"?"دامنه یا صفحه اصلی منتشرشده یافت نشد؛ وضعیت مشتری و انتشار home بررسی شود.":resolution==="mismatch"?"مغایرت مشتری؛ ارائه پورتال نباید فعال شود.":"پاسخ معتبر مسیریابی دریافت نشد."}</p><p>این آزمون فقط API مرکزی را بررسی می‌کند؛ DNS عمومی، گواهی TLS و رندر مرورگر تأیید نشده‌اند.</p></section>}
+ <section className="management-card"><h3>چک‌لیست استقرار</h3><ol><li>تنظیم رکورد DNS با مقصد واقعی میزبان فرانت‌اند.</li><li>تنظیم HTTPS و گواهی معتبر برای دامنه.</li><li>حذف هدرهای میزبان ارسالی کاربر در پراکسی و تنظیم میزبان معتبر.</li><li>اتصال فرانت‌اند به API مرکزی و انتشار صفحه home.</li><li>آزمون جداسازی مشتریان و دسترسی دامنه‌های تأییدنشده.</li></ol></section></section>
+}
