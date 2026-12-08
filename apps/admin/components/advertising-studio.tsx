@@ -1,10 +1,13 @@
 import {api,guid,type Session} from "../lib/session";
 import Link from "next/link";
+import {centers} from "../lib/management";
+import {AdvancedAdForm} from "./advertising-advanced";
 import {AdvertisingForm} from "./advertising-forms";
 type Advertiser={id:string;name:string;industry:string;active:boolean;platformOwned:boolean};
 type Campaign={id:string;name:string;advertiserId:string;ownerTenantId:string|null;active:boolean;approved:boolean;startUtc:string;endUtc:string;pricingModel:string;currency:string;unitPrice:number;budget:number};
 type Category={id:string;name:string;parentId:string|null};
 type Details={creatives:{id:string;name:string;mediaKind:string;durationSeconds:number;approved:boolean;active:boolean}[];targets:{id:string;centerId:string|null;categoryId:string|null;placement:string;excluded:boolean}[];creativesTruncated:boolean;targetsTruncated:boolean};
+type Policy={mode:string;platformShare:number;midRollSeconds:number;minContentSeconds:number;maxAdSeconds:number;frequencyCap:number;enabled:boolean;preRoll:boolean;postRoll:boolean};
 type Stats={issued:number;events:{type:string;count:number}[];billable:boolean};
 const named=(x:any)=>x&&guid(x.id)&&typeof x.name==="string";
 const nullableId=(x:unknown)=>x===null||guid(x);
@@ -18,6 +21,13 @@ export async function AdvertisingStudio({session,tenant,admin,section,page,id}:{
  if(!guid(tenant))return null;
  const base="/tenants/"+tenant+"/advertising";
  const p=Math.min(1000,page),query="?page="+p+"&size=25";
+ if(section==="4"){
+ const list=await centers(session,tenant,p);
+ const chosen=list.find(x=>x.publicId===id);
+ let policy:Policy|null=null,available=false;
+ if(chosen){try{const r=await api(base+"/centers/"+chosen.publicId+"/policy","GET",undefined,session.access);if(r.status===204){available=true}else if(r.ok){const x=await r.json();if(x===null){available=true}else if(x&&["PlatformExclusive","TenantExclusive","Shared","PlatformPriority","TenantPriority","AdFree"].includes(x.mode)&&["platformShare","midRollSeconds","minContentSeconds","maxAdSeconds","frequencyCap"].every(k=>count(x[k]))&&["enabled","preRoll","postRoll"].every(k=>typeof x[k]==="boolean")){policy=x;available=true}}}catch{}}
+ return <section className="management-card"><h2>سیاست تبلیغات مراکز رسانه‌ای</h2><div className="permission-grid">{list.map(c=><Link className="permission-tile" key={c.publicId} href={"?page="+p+"&id="+c.publicId}>{c.name}</Link>)}</div><Pager page={p} count={list.length}/>{chosen&&<section className="management-card"><h2>{chosen.name}</h2>{available?<>{policy?<p>{policy.mode} · {policy.enabled?"فعال":"غیرفعال"} · فاصله: {policy.midRollSeconds} ثانیه</p>:<p>سیاست ثبت نشده است.</p>}{admin?<AdvancedAdForm key={chosen.publicId+JSON.stringify(policy)} kind="policy" tenant={tenant} id={chosen.publicId} policy={policy??undefined}/>:<p>ویرایش فقط برای مدیر پلتفرم مجاز است.</p>}</>:<p role="alert">سیاست دریافت نشد؛ برای جلوگیری از جایگزینی ناخواسته، ویرایش غیرفعال است.</p>}</section>}</section>;
+ }
  if(section==="2"){
  const data=await read<{items:Advertiser[]}>(session,base+"/advertisers"+query,x=>x&&Array.isArray(x.items)&&x.items.length<=25&&x.items.every(advertiser));
  return <section className="management-card"><h2>آگهی‌دهندگان</h2>{data?<><div className="studio-grid">{data.items.map(a=><article className="tile" key={a.id}><h2>{a.name}</h2><p>{a.industry}</p><p>{a.platformOwned?"مالکیت پلتفرم":"مالکیت مشتری"}</p><p>{a.active?"فعال":"غیرفعال"}</p></article>)}</div>{!data.items.length&&<p>موردی برای نمایش نیست.</p>}<Pager page={p} count={data.items.length}/></>:<p role="alert">دریافت آگهی‌دهندگان ممکن نیست.</p>}<h2 className="mt-6">ثبت آگهی‌دهنده</h2><AdvertisingForm kind="advertiser" admin={admin}/></section>;
@@ -31,6 +41,7 @@ export async function AdvertisingStudio({session,tenant,admin,section,page,id}:{
  read<{items:Advertiser[]}>(session,base+"/advertisers?page=1&size=100",x=>x&&Array.isArray(x.items)&&x.items.length<=100&&x.items.every(advertiser))
  ]);
  const selected=rows?.find(x=>x.id===id);
+ const [targetCenters,targetCategories]=selected?await Promise.all([centers(session,tenant,1),read<{items:Category[]}>(session,base+"/categories?page=1&size=100",x=>x&&Array.isArray(x.items)&&x.items.length<=100&&x.items.every((c:any)=>named(c)&&nullableId(c.parentId)))]):[[],null];
  const [detail,stats]=selected?await Promise.all([
  read<Details>(session,base+"/campaigns/"+selected.id+"/details",x=>x&&x.campaign?.id===selected.id&&Array.isArray(x.creatives)&&x.creatives.length<=100&&x.creatives.every((c:any)=>named(c)&&typeof c.mediaKind==="string"&&count(c.durationSeconds)&&typeof c.approved==="boolean"&&typeof c.active==="boolean")&&Array.isArray(x.targets)&&x.targets.length<=100&&x.targets.every((t:any)=>t&&guid(t.id)&&nullableId(t.centerId)&&nullableId(t.categoryId)&&typeof t.placement==="string"&&typeof t.excluded==="boolean")&&typeof x.creativesTruncated==="boolean"&&typeof x.targetsTruncated==="boolean"),
  read<Stats>(session,base+"/campaigns/"+selected.id+"/statistics",x=>x&&count(x.issued)&&typeof x.billable==="boolean"&&Array.isArray(x.events)&&x.events.every((e:any)=>e&&typeof e.type==="string"&&count(e.count)))
@@ -41,5 +52,5 @@ export async function AdvertisingStudio({session,tenant,admin,section,page,id}:{
  {admin&&!selected.approved&&<AdvertisingForm key={selected.id+"approve"} kind="approve" id={selected.id}/>}
  {selected.active&&selected.ownerTenantId===tenant&&<AdvertisingForm key={selected.id+"deactivate"} kind="deactivate" id={selected.id}/>}
  <h2 className="mt-6">گزارش ۳۰ روز اخیر</h2>{stats?<><p>تعداد تصمیم‌های صادرشده: {stats.issued.toLocaleString("fa-IR")}</p>{stats.events.map(e=><p key={e.type}>{e.type}: {e.count.toLocaleString("fa-IR")}</p>)}<p>این آمار معادل صورتحساب یا نمایش تأییدشده نیست.</p></>:<p role="alert">آمار در دسترس نیست.</p>}
- <h2 className="mt-6">آگهی‌ها و هدف‌گیری</h2>{detail?<><div className="studio-grid">{detail.creatives.map(c=><article className="tile" key={c.id}><h2>{c.name}</h2><p>{c.mediaKind} · {c.durationSeconds} ثانیه</p><p>{c.approved?"تأییدشده":"تأیید نشده"} · {c.active?"فعال":"غیرفعال"}</p></article>)}</div>{detail.creativesTruncated&&<p>فهرست آگهی‌ها محدود شده است.</p>}{detail.targets.map(t=><p key={t.id}>{t.placement} · {t.excluded?"استثنا":"شامل"} · <span dir="ltr">{t.centerId??"All centers"} / {t.categoryId??"All categories"}</span></p>)}{detail.targetsTruncated&&<p>فهرست هدف‌گیری محدود شده است.</p>}</>:<p role="alert">جزئیات در دسترس نیست.</p>}</section>}</section>
+ <h2 className="mt-6">افزودن آگهی</h2><AdvancedAdForm key={selected.id+"creative"} kind="creative" tenant={tenant} id={selected.id}/><h2 className="mt-6">هدف‌گیری جدید</h2>{targetCategories?<><p>۲۵ مرکز و ۱۰۰ دسته نخست قابل انتخاب هستند.</p><AdvancedAdForm key={selected.id+"target"} kind="target" tenant={tenant} id={selected.id} centers={targetCenters.map(c=>({id:c.publicId,name:c.name}))} categories={targetCategories.items}/></>:<p role="alert">دسته‌ها دریافت نشدند.</p>}<h2 className="mt-6">آگهی‌ها و هدف‌گیری</h2>{detail?<><div className="studio-grid">{detail.creatives.map(c=><article className="tile" key={c.id}><h2>{c.name}</h2><p>{c.mediaKind} · {c.durationSeconds} ثانیه</p><p>{c.approved?"تأییدشده":"تأیید نشده"} · {c.active?"فعال":"غیرفعال"}</p>{admin&&!c.approved&&<AdvancedAdForm kind="approveCreative" tenant={tenant} id={c.id}/>}{c.active&&selected.ownerTenantId===tenant&&<AdvancedAdForm kind="deactivateCreative" tenant={tenant} id={c.id}/>}</article>)}</div>{detail.creativesTruncated&&<p>فهرست آگهی‌ها محدود شده است.</p>}{detail.targets.map(t=><p key={t.id}>{t.placement} · {t.excluded?"استثنا":"شامل"} · <span dir="ltr">{t.centerId??"All centers"} / {t.categoryId??"All categories"}</span></p>)}{detail.targetsTruncated&&<p>فهرست هدف‌گیری محدود شده است.</p>}</>:<p role="alert">جزئیات در دسترس نیست.</p>}</section>}</section>
 }
