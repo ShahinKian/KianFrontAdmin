@@ -1,3 +1,5 @@
+import {LocaleSettings} from "../../../../components/locale-settings";
+import {readPreferences} from "../../../../lib/preferences";
 import {NotificationStudio} from "../../../../components/notification-studio";
 import {headerInbox} from "../../../../lib/notifications";
 import {api,guid,requireContext} from "../../../../lib/session";
@@ -92,7 +94,8 @@ export default async function Page({params,searchParams}:{params:Promise<{module
  if(module==="branding"&&(admin||owner)&&context.modules.portal===true&&section==="3")content=<DomainStudio session={session} tenant={context.tenantId} admin={admin} page={Math.min(1000,page)} id={q.id}/>;
  if(module==="analytics"&&(admin||owner)&&["1","2"].includes(section))content=<AnalyticsStudio session={session} tenant={context.tenantId} modules={context.modules} section={section} page={Math.min(1000,page)} center={q.center} hours={[1,24,72,168].includes(Number(q.hours))?Number(q.hours):24}/>;
  if(module==="inbox"&&context.modules.notifications===true&&(section==="1"||(section==="2"&&admin)))content=<NotificationStudio session={session} tenant={context.tenantId} admin={admin} section={section} page={Math.min(1000,page)} unreadOnly={q.status==="unread"}/>;
- return <Workspace notifications={await headerInbox(session,context.tenantId,context.modules)} account={session.displayName} access={context.roleHints} enabled={context.modules} moduleId={module} sectionId={section}>{content}</Workspace>;
+ if(module==="settings"&&(admin||owner)&&section==="1")content=<LocaleSettings value={await readPreferences()} sampleUtc={new Date().toISOString()}/>;
+ return <Workspace preferences={await readPreferences()} notifications={await headerInbox(session,context.tenantId,context.modules)} account={session.displayName} access={context.roleHints} enabled={context.modules} moduleId={module} sectionId={section}>{content}</Workspace>;
 }
 
 function CenterList({items,page}:{items:Awaited<ReturnType<typeof centers>>;page:number}){return <section className="management-card"><h2>مراکز رسانه‌ای مشتری فعال</h2><div className="management-table-wrap"><table className="management-table"><thead><tr><th>نام</th><th>توضیحات</th><th>نوع (کد)</th></tr></thead><tbody>{items.map(c=><tr key={c.publicId}><td>{c.name}</td><td>{c.description}</td><td>{c.vodType===10?"VOD":c.vodType===20?"AOD":c.vodType}</td></tr>)}</tbody></table>{items.length===0&&<p>موردی برای نمایش نیست.</p>}</div><nav className="tenant-pagination" aria-label="صفحه بندی مراکز">{page>1&&<Link href={"?page="+(page-1)}>صفحه قبل</Link>}{items.length===25&&page<100000&&<Link href={"?page="+(page+1)}>صفحه بعد</Link>}</nav></section>}
