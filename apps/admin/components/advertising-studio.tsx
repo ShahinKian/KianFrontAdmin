@@ -2,6 +2,8 @@ import {api,guid,type Session} from "../lib/session";
 import Link from "next/link";
 import {centers} from "../lib/management";
 import {AdvancedAdForm} from "./advertising-advanced";
+import {CommercialAdForm} from "./advertising-commercial";
+import {AdvertisingLiveReport} from "./advertising-live-report";
 import {AdvertisingForm} from "./advertising-forms";
 type Advertiser={id:string;name:string;industry:string;active:boolean;platformOwned:boolean};
 type Campaign={id:string;name:string;advertiserId:string;ownerTenantId:string|null;active:boolean;approved:boolean;startUtc:string;endUtc:string;pricingModel:string;currency:string;unitPrice:number;budget:number};
@@ -21,6 +23,11 @@ export async function AdvertisingStudio({session,tenant,admin,section,page,id}:{
  if(!guid(tenant))return null;
  const base="/tenants/"+tenant+"/advertising";
  const p=Math.min(1000,page),query="?page="+p+"&size=25";
+ if(section==="6")return <AdvertisingLiveReport session={session} tenant={tenant} page={p} id={id}/>;
+ if(section==="5"){
+ const [ad,cat,centerList]=await Promise.all([read<{items:Advertiser[]}>(session,base+"/advertisers?page=1&size=100",x=>x&&Array.isArray(x.items)&&x.items.length<=100&&x.items.every(advertiser)),read<{items:Category[]}>(session,base+"/categories?page=1&size=100",x=>x&&Array.isArray(x.items)&&x.items.length<=100&&x.items.every((c:any)=>named(c)&&nullableId(c.parentId))),centers(session,tenant,1)]);
+ return <section className="management-card"><h2>قراردادها و سفارش تولید</h2><p className="management-hint">قرارداد مالی از جزئیات کمپین ثبت می‌شود. در این بخش ثبت سفارش و انحصار امکان‌پذیر است؛ API فهرست قراردادها و سفارش‌ها هنوز ارائه نشده است.</p>{ad?<><h2>سفارش تولید آگهی</h2><CommercialAdForm kind="production" advertisers={ad.items.filter(a=>a.active)}/>{admin&&cat&&<><h2>تعریف انحصار تبلیغاتی</h2><p>انتخاب از ۲۵ مرکز و ۱۰۰ دسته و آگهی‌دهنده نخست.</p><CommercialAdForm kind="exclusive" advertisers={ad.items.filter(a=>a.active)} centers={centerList.map(c=>({id:c.publicId,name:c.name}))} categories={cat.items}/></>}{admin&&!cat&&<p role="alert">دسته‌ها دریافت نشدند.</p>}</>:<p role="alert">آگهی‌دهندگان دریافت نشدند.</p>}</section>;
+ }
  if(section==="4"){
  const list=await centers(session,tenant,p);
  const chosen=list.find(x=>x.publicId===id);
@@ -51,6 +58,6 @@ export async function AdvertisingStudio({session,tenant,admin,section,page,id}:{
  {selected&&<section className="management-card"><h2>{selected.name}</h2><p>بازه UTC: <span dir="ltr">{selected.startUtc} — {selected.endUtc}</span></p><p>بودجه: {selected.budget.toLocaleString("fa-IR")} {selected.currency} · قیمت واحد: {selected.unitPrice.toLocaleString("fa-IR")} {selected.currency}</p>
  {admin&&!selected.approved&&<AdvertisingForm key={selected.id+"approve"} kind="approve" id={selected.id}/>}
  {selected.active&&selected.ownerTenantId===tenant&&<AdvertisingForm key={selected.id+"deactivate"} kind="deactivate" id={selected.id}/>}
- <h2 className="mt-6">گزارش ۳۰ روز اخیر</h2>{stats?<><p>تعداد تصمیم‌های صادرشده: {stats.issued.toLocaleString("fa-IR")}</p>{stats.events.map(e=><p key={e.type}>{e.type}: {e.count.toLocaleString("fa-IR")}</p>)}<p>این آمار معادل صورتحساب یا نمایش تأییدشده نیست.</p></>:<p role="alert">آمار در دسترس نیست.</p>}
+ {admin&&<><h2 className="mt-6">ثبت پیش‌نویس قرارداد مالی</h2><CommercialAdForm key={selected.id+"contract"} kind="contract" campaign={selected}/></>}<h2 className="mt-6">گزارش ۳۰ روز اخیر</h2>{stats?<><p>تعداد تصمیم‌های صادرشده: {stats.issued.toLocaleString("fa-IR")}</p>{stats.events.map(e=><p key={e.type}>{e.type}: {e.count.toLocaleString("fa-IR")}</p>)}<p>این آمار معادل صورتحساب یا نمایش تأییدشده نیست.</p></>:<p role="alert">آمار در دسترس نیست.</p>}
  <h2 className="mt-6">افزودن آگهی</h2><AdvancedAdForm key={selected.id+"creative"} kind="creative" tenant={tenant} id={selected.id}/><h2 className="mt-6">هدف‌گیری جدید</h2>{targetCategories?<><p>۲۵ مرکز و ۱۰۰ دسته نخست قابل انتخاب هستند.</p><AdvancedAdForm key={selected.id+"target"} kind="target" tenant={tenant} id={selected.id} centers={targetCenters.map(c=>({id:c.publicId,name:c.name}))} categories={targetCategories.items}/></>:<p role="alert">دسته‌ها دریافت نشدند.</p>}<h2 className="mt-6">آگهی‌ها و هدف‌گیری</h2>{detail?<><div className="studio-grid">{detail.creatives.map(c=><article className="tile" key={c.id}><h2>{c.name}</h2><p>{c.mediaKind} · {c.durationSeconds} ثانیه</p><p>{c.approved?"تأییدشده":"تأیید نشده"} · {c.active?"فعال":"غیرفعال"}</p>{admin&&!c.approved&&<AdvancedAdForm kind="approveCreative" tenant={tenant} id={c.id}/>}{c.active&&selected.ownerTenantId===tenant&&<AdvancedAdForm kind="deactivateCreative" tenant={tenant} id={c.id}/>}</article>)}</div>{detail.creativesTruncated&&<p>فهرست آگهی‌ها محدود شده است.</p>}{detail.targets.map(t=><p key={t.id}>{t.placement} · {t.excluded?"استثنا":"شامل"} · <span dir="ltr">{t.centerId??"All centers"} / {t.categoryId??"All categories"}</span></p>)}{detail.targetsTruncated&&<p>فهرست هدف‌گیری محدود شده است.</p>}</>:<p role="alert">جزئیات در دسترس نیست.</p>}</section>}</section>
 }
