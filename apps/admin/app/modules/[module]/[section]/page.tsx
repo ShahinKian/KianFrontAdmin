@@ -17,7 +17,7 @@ import {LiveTranscoding} from "../../../../components/live-transcoding";
 import {AdvertisingStudio} from "../../../../components/advertising-studio";
 import {LearningStudio} from "../../../../components/learning-studio";
 import {Workspace} from "../../../../components/workspace";
-export default async function Page({params,searchParams}:{params:Promise<{module:string;section:string}>;searchParams:Promise<{page?:string;status?:string;id?:string;vp?:string;center?:string;cp?:string;rp?:string;width?:string;height?:string}>}){
+export default async function Page({params,searchParams}:{params:Promise<{module:string;section:string}>;searchParams:Promise<{page?:string;status?:string;id?:string;vp?:string;center?:string;cp?:string;rp?:string;sp?:string;width?:string;height?:string}>}){
  const {module,section}=await params;
  const item=modules.find(m=>m.en.toLowerCase()===module);
  if(!item||!item.sections.some((_,i)=>String(i+1)===section))notFound();
@@ -70,7 +70,7 @@ export default async function Page({params,searchParams}:{params:Promise<{module
  if(section==="3")content=<StorageUsage value={await usage(session,context.tenantId)}/>;
  }
  if(module==="advertising"&&(admin||owner)&&context.modules.advertising===true)content=<AdvertisingStudio session={session} tenant={context.tenantId} admin={admin} section={section} page={page} id={q.id}/>;
- if(module==="learning"&&(admin||owner)&&context.modules.learning===true&&section==="1")content=<LearningStudio session={session} tenant={context.tenantId} page={Math.min(1000,page)} center={q.center} course={q.id} cp={Math.min(1000,pageNumber(q.cp))}/>;
+ if(module==="learning"&&(admin||owner)&&context.modules.learning===true&&section==="1")content=<LearningStudio session={session} tenant={context.tenantId} page={Math.min(1000,page)} center={q.center} course={q.id} cp={Math.min(1000,pageNumber(q.cp))} sp={Math.min(1000,pageNumber(q.sp))}/>;
  return <Workspace account={session.displayName} access={context.roleHints} enabled={context.modules} moduleId={module} sectionId={section}>{content}</Workspace>;
 }
 
