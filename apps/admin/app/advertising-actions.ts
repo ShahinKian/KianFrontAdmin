@@ -11,7 +11,7 @@ export async function saveAdvertising(_:State,form:FormData):Promise<State>{
  const integer=(k:string,min:number,max:number)=>{const v=str(k),n=Number(v);return /^\d+$/.test(v)&&Number.isSafeInteger(n)&&n>=min&&n<=max?n:NaN};
  const decimal=(k:string)=>{const v=str(k),n=Number(v);return /^\d{1,12}(\.\d{1,4})?$/.test(v)&&Number.isFinite(n)?n:NaN};
  const utc=(k:string)=>{const v=str(k);if(!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(v))return null;const t=Date.parse(v+":00Z");return Number.isFinite(t)&&new Date(t).toISOString().slice(0,16)===v?new Date(t).toISOString():null};
- let path="",body:unknown;const name=str("name"),id=form.get("id");
+ let path="",method="POST",body:unknown;const name=str("name"),id=form.get("id");
  if(op==="advertiser"){
  const industry=str("industry"),platform=form.get("platform")==="on";
  if(!name||name.length>200||industry.length>100||(platform&&!admin))return fail("مشخصات آگهی‌دهنده معتبر نیست.");
@@ -24,12 +24,27 @@ export async function saveAdvertising(_:State,form:FormData):Promise<State>{
  const parent=str("parentId");
  if(!admin||!name||name.length>150||(parent&&!guid(parent)))return fail("دسته‌بندی معتبر نیست.");
  path="/categories";body={name,parentId:parent||null};
+ }else if(op==="creative"){
+ const mediaKind=str("mediaKind"),mediaKey=str("mediaKey"),durationSeconds=integer("durationSeconds",1,300);
+ if(!guid(id)||!name||name.length>200||!["Audio","Video","Image"].includes(mediaKind)||!Number.isFinite(durationSeconds)||mediaKey.length>500||!mediaKey.toLowerCase().startsWith("tenants/"+context.tenantId.toLowerCase()+"/")||mediaKey.includes("..")||mediaKey.includes("\\")||! /^[A-Za-z0-9_./-]+$/.test(mediaKey))return fail("مشخصات آگهی یا کلید فایل معتبر نیست.");
+ path="/campaigns/"+id+"/creatives";body={name,mediaKind,mediaKey,durationSeconds};
+ }else if(op==="target"){
+ const center=str("centerId"),category=str("categoryId"),placement=str("placement");
+ if(!guid(id)||(center&&!guid(center))||(category&&!guid(category))||!["Any","Pre","Mid","Post","Banner","Overlay","Pause","Live"].includes(placement))return fail("هدف‌گیری معتبر نیست.");
+ path="/campaigns/"+id+"/targets";body={centerId:center||null,categoryId:category||null,placement,excluded:form.get("excluded")==="on"};
+ }else if(op==="approveCreative"||op==="deactivateCreative"){
+ if(!guid(id)||(op==="approveCreative"&&!admin))return fail("عملیات مجاز نیست.");
+ path="/creatives/"+id+"/"+(op==="approveCreative"?"approve":"deactivate");
+ }else if(op==="policy"){
+ const center=form.get("centerId"),mode=str("mode"),platformShare=integer("platformShare",0,100),midRollSeconds=integer("midRollSeconds",0,86400),minContentSeconds=integer("minContentSeconds",0,2147483647),maxAdSeconds=integer("maxAdSeconds",1,300),frequencyCap=integer("frequencyCap",0,10000);
+ if(!admin||!guid(center)||!["PlatformExclusive","TenantExclusive","Shared","PlatformPriority","TenantPriority","AdFree"].includes(mode)||![platformShare,midRollSeconds,minContentSeconds,maxAdSeconds,frequencyCap].every(Number.isFinite)||(midRollSeconds>0&&midRollSeconds<60))return fail("سیاست تبلیغات معتبر نیست.");
+ path="/centers/"+center+"/policy";method="PUT";body={mode,platformShare,midRollSeconds,minContentSeconds,maxAdSeconds,frequencyCap,maxAdsPerBreak:1,enabled:form.get("enabled")==="on",preRoll:form.get("preRoll")==="on",postRoll:form.get("postRoll")==="on"};
  }else if(op==="approve"||op==="deactivate"){
  if(!guid(id)||(op==="approve"&&!admin))return fail("عملیات مجاز نیست.");
  path="/campaigns/"+id+"/"+op;
  }else return fail("عملیات نامعتبر است.");
- try{const r=await api("/tenants/"+context.tenantId+"/advertising"+path,"POST",body,session.access);if(!r.ok)return fail(r.status===409?"تداخل در ثبت اطلاعات.":r.status===400?"اطلاعات توسط سرور پذیرفته نشد.":"عملیات ناموفق بود؛ دسترسی و وضعیت را بررسی کنید.");}
+ try{const r=await api("/tenants/"+context.tenantId+"/advertising"+path,method,body,session.access);if(!r.ok)return fail(r.status===409?"تداخل در ثبت اطلاعات.":r.status===400?"اطلاعات توسط سرور پذیرفته نشد.":"عملیات ناموفق بود؛ دسترسی و وضعیت را بررسی کنید.");}
  catch{return fail("ارتباط با سرویس تبلیغات برقرار نشد.");}
- revalidatePath("/modules/advertising/1");revalidatePath("/modules/advertising/2");revalidatePath("/modules/advertising/3");
+ revalidatePath("/modules/advertising/1");revalidatePath("/modules/advertising/2");revalidatePath("/modules/advertising/3");revalidatePath("/modules/advertising/4");
  return {error:"",success:"عملیات با موفقیت ثبت شد."};
 }
