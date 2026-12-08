@@ -14,6 +14,7 @@ import {ScheduleStudio,type ScheduleEntry} from "../../../../components/live-sch
 import {LiveControlRoom} from "../../../../components/live-control-room";
 import {LiveRecordings} from "../../../../components/live-recordings";
 import {LiveTranscoding} from "../../../../components/live-transcoding";
+import {AdvertisingStudio} from "../../../../components/advertising-studio";
 import {Workspace} from "../../../../components/workspace";
 export default async function Page({params,searchParams}:{params:Promise<{module:string;section:string}>;searchParams:Promise<{page?:string;status?:string;id?:string;vp?:string;center?:string;cp?:string;rp?:string;width?:string;height?:string}>}){
  const {module,section}=await params;
@@ -67,6 +68,7 @@ export default async function Page({params,searchParams}:{params:Promise<{module
  if(section==="2"){const status=typeof q.status==="string"&&jobStatuses.includes(q.status)?q.status:"all";const list=await jobs(session,context.tenantId,page,status);const selected=list.find(x=>x.id===q.id);const vp=pageNumber(q.vp);content=<JobStudio items={list} page={page} status={status} selected={selected} versions={selected?await variants(session,context.tenantId,selected.id,vp):[]} versionPage={vp}/>;}
  if(section==="3")content=<StorageUsage value={await usage(session,context.tenantId)}/>;
  }
+ if(module==="advertising"&&(admin||owner)&&context.modules.advertising===true)content=<AdvertisingStudio session={session} tenant={context.tenantId} admin={admin} section={section} page={page} id={q.id}/>;
  return <Workspace account={session.displayName} access={context.roleHints} enabled={context.modules} moduleId={module} sectionId={section}>{content}</Workspace>;
 }
 
