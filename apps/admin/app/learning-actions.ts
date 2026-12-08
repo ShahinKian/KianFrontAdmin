@@ -63,3 +63,50 @@ export async function saveLearning(_:State,form:FormData):Promise<State>{
  }catch{return fail("ارتباط با سرویس آموزش برقرار نشد.");}
  revalidatePath("/modules/learning/1");return {error:"",success:"عملیات با موفقیت ثبت شد."};
 }
+
+export async function saveLearningCatalog(_:State,form:FormData):Promise<State>{
+ const fail=(error:string)=>({error,success:""});
+ const {session,context}=await requireContext();
+ if(!(context.roleHints.owner||context.roleHints.platformAdmin)||context.modules.learning!==true||!guid(context.tenantId))return fail("دسترسی مجاز نیست.");
+ const str=(k:string)=>{const v=form.get(k);return typeof v==="string"?v.trim():""};
+ const op=str("operation"),course=str("course"),center=str("center"),pathId=str("pathId"),target=str("target"),title=str("title"),culture=str("culture"),version=str("rowVersion");
+ const validCulture=/^[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*$/.test(culture)&&culture.length<=32;
+ const validVersion=!version||/^[A-Za-z0-9+/]{11}=$/.test(version);
+ let path="",method="PUT",body:unknown;
+ if(op==="pathCreate"){
+ if(!guid(center)||!title||title.length>300||!validCulture)return fail("مشخصات مسیر معتبر نیست.");
+ path="/centers/"+center+"/paths";method="POST";body={title,culture};
+ }else if(op==="pathAdd"||op==="pathPublish"){
+ if(!guid(pathId))return fail("شناسه مسیر معتبر نیست.");
+ if(op==="pathAdd"){
+ const position=Number(str("position"));
+ if(!guid(course)||!/^\d+$/.test(str("position"))||!Number.isInteger(position)||position<1||position>100)return fail("دوره یا ترتیب معتبر نیست.");
+ path="/paths/"+pathId+"/courses/"+course;body={position};
+ }else{
+ if(!version||!validVersion)return fail("نسخه مسیر معتبر نیست.");
+ path="/paths/"+pathId+"/publish";method="POST";body={rowVersion:version};
+ }
+ }else if(op==="translation"){
+ const kind=str("kind"),description=str("description");
+ if(!guid(course)||!validCulture||!validVersion||!title||title.length>300||description.length>4000||!["course","module","lesson"].includes(kind)||(kind!=="course"&&!guid(target)))return fail("ترجمه معتبر نیست.");
+ path="/courses/"+course+(kind==="course"?"":"/"+(kind==="module"?"modules":"lessons")+"/"+target)+"/translations/"+encodeURIComponent(culture);
+ body=kind==="course"?{title,description,rowVersion:version||null}:{title,rowVersion:version||null};
+ }else if(op==="offer"||op==="confirm"){
+ const currency=str("currency").toUpperCase(),amountText=str("amount"),amount=Number(amountText);
+ if(!/^[A-Z]{3}$/.test(currency)||!/^\d{1,15}(\.\d{1,4})?$/.test(amountText)||!Number.isFinite(amount)||amount>100000000000000)return fail("مبلغ یا ارز معتبر نیست.");
+ if(op==="offer"){
+ const accessDays=Number(str("accessDays"));
+ if(!guid(course)||!Number.isInteger(accessDays)||accessDays<1||accessDays>366||!validVersion)return fail("مدت دسترسی یا نسخه معتبر نیست.");
+ path="/courses/"+course+"/offers/"+currency;body={amount,accessDays,enabled:form.get("enabled")==="on",rowVersion:version||null};
+ }else{
+ const order=str("order"),reference=str("reference");
+ if(!context.roleHints.platformAdmin||!guid(order)||amount<=0||!reference||reference.length>150||form.get("reconciled")!=="on")return fail("تأیید پرداخت فقط پس از تطبیق مستقل و با مجوز مدیر انجام می‌شود.");
+ path="/orders/"+order+"/confirm";body={amount,currency,reference};
+ }
+ }else return fail("عملیات نامعتبر است.");
+ try{const r=await api("/tenants/"+context.tenantId+"/learning"+path,method,body,session.access);
+ if(!r.ok)return fail(r.status===409?"تداخل نسخه، وضعیت یا شرایط دوره؛ صفحه را تازه‌سازی کنید.":r.status===400?"اطلاعات توسط سرور پذیرفته نشد.":"عملیات ناموفق بود؛ دسترسی و تنظیمات سرویس را بررسی کنید.");
+ }catch{return fail("پاسخ سرویس دریافت نشد؛ پیش از تکرار وضعیت را بررسی کنید.");}
+ for(const section of [1,4,5])revalidatePath("/modules/learning/"+section);
+ return {error:"",success:"عملیات با موفقیت ثبت شد."};
+}
