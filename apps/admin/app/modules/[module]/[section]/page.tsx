@@ -17,9 +17,10 @@ import {LiveTranscoding} from "../../../../components/live-transcoding";
 import {AdvertisingStudio} from "../../../../components/advertising-studio";
 import {LearningCatalog} from "../../../../components/learning-catalog";
 import {ClassroomStudio} from "../../../../components/classroom-studio";
+import {AssessmentStudio} from "../../../../components/assessment-studio";
 import {LearningStudio} from "../../../../components/learning-studio";
 import {Workspace} from "../../../../components/workspace";
-export default async function Page({params,searchParams}:{params:Promise<{module:string;section:string}>;searchParams:Promise<{page?:string;status?:string;id?:string;vp?:string;center?:string;cp?:string;rp?:string;sp?:string;sid?:string;pp?:string;width?:string;height?:string}>}){
+export default async function Page({params,searchParams}:{params:Promise<{module:string;section:string}>;searchParams:Promise<{page?:string;status?:string;id?:string;vp?:string;center?:string;cp?:string;rp?:string;sp?:string;sid?:string;aid?:string;cid?:string;pp?:string;width?:string;height?:string}>}){
  const {module,section}=await params;
  const item=modules.find(m=>m.en.toLowerCase()===module);
  if(!item||!item.sections.some((_,i)=>String(i+1)===section))notFound();
@@ -75,6 +76,7 @@ export default async function Page({params,searchParams}:{params:Promise<{module
  if(module==="learning"&&(admin||owner)&&context.modules.learning===true&&section==="1")content=<LearningStudio session={session} tenant={context.tenantId} page={Math.min(1000,page)} center={q.center} course={q.id} cp={Math.min(1000,pageNumber(q.cp))} sp={Math.min(1000,pageNumber(q.sp))}/>;
  if(module==="learning"&&(admin||owner)&&context.modules.learning===true&&(section==="4"||section==="5"))content=<LearningCatalog session={session} tenant={context.tenantId} admin={admin} section={section} page={Math.min(1000,page)} center={q.center} id={q.id} cp={Math.min(1000,pageNumber(q.cp))}/>;
  if(module==="learning"&&(admin||owner)&&context.modules.learning===true&&section==="2")content=<ClassroomStudio session={session} tenant={context.tenantId} page={Math.min(1000,page)} center={q.center} course={q.id} cp={Math.min(1000,pageNumber(q.cp))} selectedId={q.sid} sp={Math.min(1000,pageNumber(q.sp))} rp={Math.min(1000,pageNumber(q.rp))} pp={Math.min(1000,pageNumber(q.pp))}/>;
+ if(module==="learning"&&(admin||owner)&&context.modules.learning===true&&(section==="3"||section==="6"))content=<AssessmentStudio session={session} tenant={context.tenantId} section={section} page={Math.min(1000,page)} center={q.center} course={q.id} cp={Math.min(1000,pageNumber(q.cp))} examId={q.aid} rp={Math.min(1000,pageNumber(q.rp))} certificateId={q.cid}/>;
  return <Workspace account={session.displayName} access={context.roleHints} enabled={context.modules} moduleId={module} sectionId={section}>{content}</Workspace>;
 }
 
