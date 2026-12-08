@@ -24,8 +24,9 @@ import {GlobalCommerceStudio} from "../../../../components/global-commerce-studi
 import {CommerceStudio} from "../../../../components/commerce-studio";
 import {DomainStudio} from "../../../../components/domain-studio";
 import {PortalStudio} from "../../../../components/portal-studio";
+import {AnalyticsStudio} from "../../../../components/analytics-studio";
 import {Workspace} from "../../../../components/workspace";
-export default async function Page({params,searchParams}:{params:Promise<{module:string;section:string}>;searchParams:Promise<{page?:string;status?:string;id?:string;vp?:string;center?:string;cp?:string;rp?:string;from?:string;to?:string;sp?:string;sid?:string;aid?:string;cid?:string;pp?:string;width?:string;height?:string}>}){
+export default async function Page({params,searchParams}:{params:Promise<{module:string;section:string}>;searchParams:Promise<{page?:string;status?:string;id?:string;vp?:string;center?:string;cp?:string;rp?:string;from?:string;to?:string;sp?:string;sid?:string;aid?:string;cid?:string;pp?:string;width?:string;height?:string;hours?:string}>}){
  const {module,section}=await params;
  const item=modules.find(m=>m.en.toLowerCase()===module);
  if(!item||!item.sections.some((_,i)=>String(i+1)===section))notFound();
@@ -87,6 +88,7 @@ export default async function Page({params,searchParams}:{params:Promise<{module
  if(module==="commerce"&&(admin||owner)&&context.modules.commercial===true&&["4","5","6","7"].includes(section))content=<GlobalCommerceStudio session={session} tenant={context.tenantId} admin={admin} section={section} page={Math.min(1000,page)} id={q.id} from={q.from} to={q.to}/>;
  if(module==="branding"&&(admin||owner)&&context.modules.portal===true&&["1","2"].includes(section))content=<PortalStudio session={session} tenant={context.tenantId} section={section} page={Math.min(1000,page)} id={q.id}/>;
  if(module==="branding"&&(admin||owner)&&context.modules.portal===true&&section==="3")content=<DomainStudio session={session} tenant={context.tenantId} admin={admin} page={Math.min(1000,page)} id={q.id}/>;
+ if(module==="analytics"&&(admin||owner)&&["1","2"].includes(section))content=<AnalyticsStudio session={session} tenant={context.tenantId} modules={context.modules} section={section} page={Math.min(1000,page)} center={q.center} hours={[1,24,72,168].includes(Number(q.hours))?Number(q.hours):24}/>;
  return <Workspace account={session.displayName} access={context.roleHints} enabled={context.modules} moduleId={module} sectionId={section}>{content}</Workspace>;
 }
 
