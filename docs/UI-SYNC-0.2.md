@@ -1,0 +1,1 @@
+Kian UI 0.2 snapshot from e699f27d94d3705d25aff41d03d80817321ddb9d. Shared tokens and components are used in loading and selected workspace/playback surfaces. Existing product CSS and authorization are preserved. CI runs shared UI tests. Browser visual and accessibility audit remains outstanding.

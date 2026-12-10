@@ -1,1 +1,2 @@
-export default function Loading(){return <main className="workspace-loading" aria-busy="true" aria-label="Loading"><div className="skeleton-bar"/><div className="skeleton-intro"/><div className="skeleton-grid">{Array.from({length:8},(_,i)=><div key={i} className="skeleton-tile"><span/><span/><span/></div>)}</div></main>}
+import {Skeleton} from "@kian/ui";
+export default function Loading(){return <main className="workspace-loading" aria-busy="true" aria-label="Loading"><Skeleton className="skeleton-bar"/><Skeleton className="skeleton-intro"/><div className="skeleton-grid">{Array.from({length:8},(_,i)=><Skeleton key={i} className="skeleton-tile"/>)}</div></main>}
