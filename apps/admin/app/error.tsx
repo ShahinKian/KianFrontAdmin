@@ -1,2 +1,3 @@
 "use client";
-export default function ErrorPage({reset}:{error:Error&{digest?:string};reset:()=>void}){return <main className="auth-single"><section className="auth-card"><h1>ارتباط با سرویس برقرار نشد</h1><p>تنظیمات اتصال و وضعیت بک‌اند را بررسی کنید.</p><button className="auth-submit" onClick={reset}>تلاش مجدد</button><a href="/login">بازگشت به ورود</a></section></main>}
+import Link from "next/link";
+export default function ErrorPage({reset}:{error:Error&{digest?:string};reset:()=>void}){return <main className="auth-single"><div className="auth-card" role="alert"><h1>بارگذاری ناموفق</h1><p>در دریافت اطلاعات مشکلی رخ داد. بدون نمایش جزئیات محرمانه، می‌توانید دوباره تلاش کنید.</p><button type="button" className="auth-submit" onClick={reset}>تلاش مجدد</button><Link className="auth-secondary" href="/">بازگشت به فضای کاری</Link></div></main>}

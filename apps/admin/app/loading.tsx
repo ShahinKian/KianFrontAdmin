@@ -1,0 +1,1 @@
+export default function Loading(){return <main className="workspace-loading" aria-busy="true" aria-label="Loading"><div className="skeleton-bar"/><div className="skeleton-intro"/><div className="skeleton-grid">{Array.from({length:8},(_,i)=><div key={i} className="skeleton-tile"><span/><span/><span/></div>)}</div></main>}
