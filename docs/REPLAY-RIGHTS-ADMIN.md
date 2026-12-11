@@ -1,0 +1,1 @@
+Owner review via backend migration 018 GET/PUT replay-rights. Selected archive row only, explicit approval/revoke, UTC second precision, reason, revision, tenant binding, server policy remains authoritative. EPG overlap advisory only. Revision zero may have legacy config approval. No automatic rights clearance or full history. Browser/deployed backend tests pending.
