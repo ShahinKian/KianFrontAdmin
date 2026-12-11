@@ -56,3 +56,5 @@
 @media(max-width:900px){.workspace-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.workspace .grid{grid-template-columns:repeat(2,minmax(0,1fr))}.workspace .tile{min-height:175px}.top .actions{gap:6px}.top .actions button,.top .back{min-height:40px}.workspace .management-card{padding:16px}}
 @media(max-width:480px){.workspace .grid{grid-template-columns:1fr}.workspace-metrics>div{padding:12px}.workspace-groups button{padding:8px 10px}.workspace .intro{padding:18px}.workspace .tile{min-height:150px}.top .actions{margin-inline-start:0}.top .brand{margin-inline-end:auto}.workspace .management-form{max-width:100%}}
 @media(prefers-reduced-motion:reduce){.skeleton-bar,.skeleton-intro,.skeleton-tile{animation:none}.workspace .tile{transition:none;transform:none}}
+
+.dvr-coverage{margin-block:16px}.dvr-coverage .k-progress{height:14px;margin-block:16px}.dvr-coverage .tenant-pagination a[aria-current=page],.management-card .tenant-pagination a[aria-current=page]{font-weight:700;text-decoration:underline;text-underline-offset:4px}.dvr-coverage .k-notice{margin-block:12px}
