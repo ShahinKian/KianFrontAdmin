@@ -1,0 +1,3 @@
+# Staging container
+Build from repository root: docker build -t kian-admin:alpha .
+Run behind HTTPS reverse proxy on a private Docker network with runtime environment variables from apps/admin/.env.example. Do not copy secrets into images or expose the application directly to the internet. Port 3000; GET /api/healthz checks process liveness only, not gateway or database readiness. The container runs as node (non-root). This initial image keeps the workspace and build dependencies to preserve pnpm symlinks; optimize to standalone and pin lockfile after verification. No lockfile currently tracked, so install is not fully reproducible. No production certification implied. Docker CI builds the image and verifies liveness without external services.

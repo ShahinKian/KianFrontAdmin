@@ -1,0 +1,29 @@
+name: Container validation
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  container:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - run: docker build -t kian-admin:ci .
+      - name: Verify non-root runtime and liveness
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run -d --name kian-smoke -p 127.0.0.1:3000:3000 kian-admin:ci
+          trap 'docker logs kian-smoke; docker rm -f kian-smoke >/dev/null' EXIT
+          test "$(docker exec kian-smoke id -u)" != 0
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:3000/api/healthz; then exit 0; fi
+            sleep 2
+          done
+          exit 1
